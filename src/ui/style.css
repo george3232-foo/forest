@@ -1,0 +1,430 @@
+/*
+ * UI styling.
+ *
+ * Kept close to the scene's palette so the overlay reads as part of the world
+ * rather than as a browser widget. Everything is sized in rem or viewport units
+ * so it scales sensibly from a phone to a large display.
+ */
+
+:root {
+  --ink: #e4ece7;
+  --ink-dim: #9db0a6;
+  --bg-deep: #101815;
+  --bg-panel: rgba(16, 24, 21, 0.88);
+  --accent: #8fb894;
+  --border: rgba(180, 205, 190, 0.18);
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+ * The UA stylesheet's [hidden] { display: none } is a zero-specificity rule, so
+ * any class that sets an explicit display (grid, flex, block) silently defeats
+ * the hidden attribute. Every panel here is toggled via .hidden, so restate the
+ * rule with !important — otherwise "hidden" elements stay on screen.
+ */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Stops iOS from selecting text or showing the callout menu on a long press */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Prevents pull-to-refresh interrupting a look drag */
+  overscroll-behavior: none;
+  touch-action: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+.render-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* The canvas is the interaction surface for pointer lock and touch */
+  touch-action: none;
+}
+
+.ui-root {
+  position: fixed;
+  inset: 0;
+  /* The overlay must not swallow clicks meant for the canvas; individual
+     interactive elements re-enable pointer events. */
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ---------- loading ---------- */
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 40%, #1c2a24 0%, #0b120f 75%);
+  pointer-events: auto;
+  transition: opacity 0.7s ease;
+}
+
+.loading.fade-out {
+  opacity: 0;
+}
+
+.loading-inner {
+  text-align: center;
+  width: min(90vw, 26rem);
+}
+
+.loading h1 {
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  font-weight: 300;
+  letter-spacing: 0.55em;
+  /* Optical centring: letter-spacing adds trailing space on the last glyph */
+  text-indent: 0.55em;
+  color: var(--ink);
+  margin-bottom: 2rem;
+}
+
+.loading-bar {
+  height: 2px;
+  background: rgba(200, 220, 210, 0.14);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.loading-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #6f9a78, var(--accent));
+  transition: width 0.35s ease;
+}
+
+.loading-status {
+  margin-top: 1rem;
+  font-size: 0.82rem;
+  color: var(--ink-dim);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- start prompt ---------- */
+
+.start-prompt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 16, 13, 0.55);
+  backdrop-filter: blur(3px);
+  pointer-events: auto;
+}
+
+.start-inner {
+  text-align: center;
+  padding: 2rem;
+  max-width: min(92vw, 34rem);
+}
+
+.start-inner h2 {
+  font-weight: 300;
+  font-size: clamp(1.3rem, 4.5vw, 1.9rem);
+  letter-spacing: 0.16em;
+  margin-bottom: 1.4rem;
+}
+
+.controls-hint {
+  font-size: 0.84rem;
+  color: var(--ink-dim);
+  line-height: 2;
+  margin-bottom: 1.8rem;
+}
+
+.controls-hint strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.start-button {
+  pointer-events: auto;
+  background: rgba(143, 184, 148, 0.14);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.92rem;
+  letter-spacing: 0.2em;
+  padding: 0.85rem 2.6rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.start-button:hover,
+.start-button:focus-visible {
+  background: rgba(143, 184, 148, 0.24);
+  border-color: rgba(180, 205, 190, 0.4);
+  outline: none;
+}
+
+.hint-small {
+  margin-top: 1.6rem;
+  font-size: 0.78rem;
+  color: rgba(157, 176, 166, 0.6);
+  font-style: italic;
+}
+
+/* Show the right control hint for the device. */
+.touch-only {
+  display: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .desktop-only {
+    display: none;
+  }
+  .touch-only {
+    display: block;
+  }
+}
+
+/* ---------- hud ---------- */
+
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(230, 240, 235, 0.32);
+  /* Blend so the dot stays visible against both bright sky and dark trunks */
+  mix-blend-mode: overlay;
+}
+
+.stats {
+  position: absolute;
+  top: max(0.9rem, env(safe-area-inset-top));
+  left: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.72rem;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  color: rgba(200, 220, 210, 0.75);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- settings ---------- */
+
+.settings-toggle {
+  position: absolute;
+  top: max(0.9rem, env(safe-area-inset-top));
+  right: max(0.9rem, env(safe-area-inset-right));
+  pointer-events: auto;
+  width: 2.6rem;
+  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  background: rgba(16, 24, 21, 0.6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font-size: 1.1rem;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.settings-panel {
+  position: absolute;
+  top: max(4rem, calc(env(safe-area-inset-top) + 3.4rem));
+  right: max(0.9rem, env(safe-area-inset-right));
+  width: min(92vw, 19rem);
+  pointer-events: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem;
+  backdrop-filter: blur(10px);
+  font-size: 0.84rem;
+}
+
+.settings-panel h3 {
+  font-weight: 400;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  margin-bottom: 0.9rem;
+}
+
+.setting-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0;
+}
+
+.setting-row:has(input[type='range']) {
+  grid-template-columns: 1fr 5.5rem 2rem;
+}
+
+.setting-row select,
+.setting-row input[type='range'] {
+  pointer-events: auto;
+  font: inherit;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 0.25rem 0.4rem;
+  accent-color: var(--accent);
+}
+
+.setting-row input[type='range'] {
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.setting-row input[type='checkbox'] {
+  pointer-events: auto;
+  accent-color: var(--accent);
+  width: 1rem;
+  height: 1rem;
+}
+
+.setting-row output {
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-note {
+  margin-top: 0.7rem;
+  font-size: 0.72rem;
+  color: rgba(157, 176, 166, 0.7);
+  line-height: 1.5;
+}
+
+.settings-close {
+  margin-top: 0.9rem;
+  width: 100%;
+  pointer-events: auto;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+/* ---------- touch controls ---------- */
+
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.touch-joystick {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.touch-joystick-base {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8.5rem;
+  height: 8.5rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1.5px solid rgba(220, 235, 228, 0.22);
+  background: rgba(20, 30, 26, 0.2);
+}
+
+.touch-joystick-thumb {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3.4rem;
+  height: 3.4rem;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: rgba(220, 235, 228, 0.26);
+  border: 1px solid rgba(220, 235, 228, 0.34);
+}
+
+.touch-sprint,
+.touch-jump {
+  position: absolute;
+  pointer-events: auto;
+  bottom: max(2rem, calc(env(safe-area-inset-bottom) + 1.4rem));
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 50%;
+  background: rgba(16, 24, 21, 0.5);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.touch-sprint {
+  right: max(7.6rem, calc(env(safe-area-inset-right) + 7.2rem));
+}
+
+.touch-jump {
+  right: max(1.6rem, calc(env(safe-area-inset-right) + 1.2rem));
+}
+
+.touch-sprint.active {
+  background: rgba(143, 184, 148, 0.32);
+  border-color: rgba(180, 205, 190, 0.45);
+}
+
+/* Only show touch controls on touch devices. */
+@media (hover: hover) and (pointer: fine) {
+  .touch-controls {
+    display: none;
+  }
+}
+
+/* Respect a reduced-motion preference by damping the loading transition. */
+@media (prefers-reduced-motion: reduce) {
+  .loading,
+  .loading-fill {
+    transition: none;
+  }
+}

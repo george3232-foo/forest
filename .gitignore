@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.claude/
+*.local
+.DS_Store
+npm-debug.log*
+
+# dev capture screenshots; the two kept for the README live in docs/screenshots/
+it4-*.png
